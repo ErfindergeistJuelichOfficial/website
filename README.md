@@ -67,6 +67,7 @@ podman compose run --rm composer phpcbf
 cd share
 podman compose up
 # http://localhost:8080
+# http://localhost:8080/test/ - test pages for the web components (not deployed)
 ```
 
 ### termine/ - Dev server (port 8081)

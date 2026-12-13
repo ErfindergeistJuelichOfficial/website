@@ -79,6 +79,8 @@ jobs:
             galerie
             galerie/**
             stylebook.html
+            test
+            test/**
             **/A11Y.md
             downloads
             downloads/**

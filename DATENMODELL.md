@@ -69,8 +69,10 @@ flowchart LR
     SGAL --> PAGE
     SCFG -- tags.json --> TERM(["termine/"])
     SCFG -- chronicle · links --> COMP(["eg-chronic"])
+    SCFG -- tags.json --> EVT(["eg-events"])
     SCFG -- tags.json --> WPP(["WordPress-Plugin"])
     WP --> TERM
+    WP -- /events --> EVT
 
     classDef gh fill:#d4edda,stroke:#28a745,color:#000
     classDef cl fill:#d6e9f8,stroke:#1f6fb2,color:#000
@@ -90,7 +92,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | `Public/Configs/chronicle.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `ItemList > Event[]` | GUI Chronik-Tab | API, Share-Galerie, `eg-chronic` |
 | `Public/Configs/links.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `ItemList > ListItem[]` | GUI Links-Tab | API, Share, `eg-chronic`, Linktree |
-| `Public/Configs/tags.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `DefinedTermSet` | GUI Tags-Tab | API, `termine/`, WordPress-Plugin |
+| `Public/Configs/tags.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `DefinedTermSet` | GUI Tags-Tab | API, `termine/`, `eg-events`, WordPress-Plugin |
 | `Public/Configs/downloads.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `DataCatalog` (Ordner → Dateien) | GUI Downloads-Tab | API, Downloads-Tab |
 | `Public/Configs/galerie.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `DataCatalog` (Alben → Bilder), kompakt, ca. 280 KB | GUI Alben-Tab + `process.py` | API (`gallery`), `share.js` |
 | `Public/Galerie/<album>/*.webp` | 🔵 Cloud → 🔴 `galerie/` | WebP (verpixelt) | `process.py` | Galerie-Tab |
@@ -248,6 +250,7 @@ erDiagram
 | Nutzer | Wie |
 | --- | --- |
 | `termine/js/main.js` (termine.erfindergeist.org) | lädt `config/tags.json`, löst Tags der WordPress-Termine zu Ort, Label und Beschreibung auf |
+| `share/js/components/eg-events.js` | lädt `config/tags.json`, löst Tags der WordPress-Termine zu Kategorie, Beschreibung und Ort auf |
 | WordPress-Plugin (nicht in diesem Repo) | liest `config/tags.json` |
 | Chronik-Einträge `tags[]` | Filter in der GUI, Anzeige auf share |
 | Download-Dateien `tags[]` | Filter im Downloads-Tab |

@@ -1,0 +1,19 @@
+/* Local test pages only - never deployed */
+.test-body { margin: 0; padding: 1.5rem; }
+.test-main { max-width: 1070px; margin: 0 auto; }
+.test-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding: .75rem 1rem;
+  border: 2px dashed var(--color-border, #d0e8e4);
+  border-radius: 8px;
+}
+.test-case { margin: 0 0 4rem; }
+.test-case > h2 { font-size: 1.2rem; }
+.test-narrow { max-width: 360px; }
+.test-results { font-family: ui-monospace, monospace; font-size: .9rem; }
+.test-results .fail { color: #b02a37; font-weight: 700; }
+[data-theme="dark"] .test-results .fail { color: #ff8f9a; }

@@ -109,6 +109,7 @@ share/
 ├── galerie/                        # Photo gallery - only .gitignore in the repo
 │   └── <album-path>/*_t.webp, *_n.webp   # from Nextcloud Public/Galerie, synced by rclone in deploy-share.yml
 ├── qr/                             # QR code files
+├── test/                           # Local HTML test pages for js/components/ (not deployed)
 ├── config/                         # .htaccess in the repo; *.json from Nextcloud Public/Configs (gitignored)
 └── presentations/                  # Presentation subfolders (one folder per presentation)
     └── <name>/
@@ -286,6 +287,13 @@ podman compose up share
 > Assets from `share.erfindergeist.org` (Bootstrap, Lucide …) load from the internet.
 > The API is available at <http://localhost:8080/api/v1/assets/> (trailing slash, or without - Apache redirects).
 
+### Component test pages
+
+`test/` holds static HTML pages for the web components in `js/components/` - open <http://localhost:8080/test/>.
+They load the local component files, so changes are visible without a deploy.
+`test/eg-events-mock.html` also runs automatic checks on load (edge cases, escaping, focus, error states):
+all of them must be green after a change to `eg-events.js`. New component = new page in `test/` plus a link in `test/index.html`.
+
 ---
 
 ## Required Checks
@@ -340,7 +348,7 @@ Target: WCAG 2.1 AA. Automated check via <https://wave.webaim.org/report#/share.
 
 ## Do Not Deploy to Server
 
-`compose.yaml`, `README.md`, `CLAUDE.md`, `galerie-plan.md`, `stylebook.html` → excluded via `exclude` in the workflow.
+`compose.yaml`, `README.md`, `CLAUDE.md`, `galerie-plan.md`, `stylebook.html`, `test/` → excluded via `exclude` in the workflow.
 `galerie/**` → excluded from FTP-Deploy-Action; the images are synced from Nextcloud `Public/Galerie` by the rclone step in the same workflow.
 `config/*.json` → gitignored; fetched from Nextcloud `Public/Configs` by the workflow before the FTP sync.
 

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test: eg-events Sonderfälle</title>
+  <!-- No Bootstrap: the component must work without it (WordPress) -->
+  <link rel="stylesheet" href="../assets/css/share.css">
+  <link rel="stylesheet" href="test.css">
+</head>
+<body class="test-body">
+<main class="test-main">
+  <h1>eg-events Sonderfälle</h1>
+
+  <section class="test-case">
+    <h2>Automatische Prüfungen</h2>
+    <p id="summary" role="status">Prüfungen laufen ...</p>
+    <ul id="results" class="test-results"></ul>
+  </section>
+
+  <section class="test-case"><h2>Liste</h2><eg-events id="list" src="mock:events"></eg-events></section>
+  <section class="test-case"><h2>Kalender</h2><eg-events id="calendar" view="calendar" src="mock:events"></eg-events></section>
+  <section class="test-case test-narrow"><h2>Schmale Spalte</h2><eg-events view="calendar" src="mock:events"></eg-events></section>
+  <section class="test-case"><h2>Laden</h2><eg-events src="mock:loading"></eg-events></section>
+  <section class="test-case"><h2>Keine Termine</h2><eg-events id="empty" src="mock:empty"></eg-events></section>
+  <section class="test-case"><h2>Fehler</h2><eg-events id="error" src="mock:error"></eg-events></section>
+</main>
+
+<script>
+  'use strict';
+
+  // ── Test data, relative to today, in the format of /wp-json/erfindergeist/v2/events ──
+  var WORKSHOP = 'Erfindergeist Werkstatt, Marie-Juchacz-Weg 2, 52428 Jülich, Deutschland';
+
+  function stamp(days, time) {
+    var date = new Date();
+    date.setHours(12);
+    date.setDate(date.getDate() + days);
+    var day = '' + date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
+    return time ? day + 'T' + time + '00' : day;
+  }
+
+  function mock(summary, start, end, description, location, extra) {
+    return Object.assign({
+      summary: summary, dtstart: start, dtend: end, dtstart_tz: start, dtend_tz: end,
+      uid: 'mock', status: 'CONFIRMED', description: description, location: location, additionalProperties: {}
+    }, extra);
+  }
+
+  var EVENTS = [
+    mock('Offene Werkstatt', stamp(2, '1800'), stamp(2, '2100'), '#OffeneWerkstatt #Awo', WORKSHOP),
+    mock('Repair Café #31', stamp(9, '1000'), stamp(9, '1230'), '#Repaircafe #Stadtbücherei',
+      'Stadtbücherei Jülich, Kleine Rurstraße 20, 52428 Jülich, Deutschland'),
+    mock('Parallel am selben Tag', stamp(9, '1100'), stamp(9, '1200'), 'Zeile 1\nZeile 2 #KreativTag', WORKSHOP),
+    mock('Dreitägiges Camp', stamp(12, '1000'), stamp(14, '1600'), '#Extern', 'Brückenkopf-Park, Jülich'),
+    mock('Ganztägiger Mobilitätstag', stamp(20), stamp(21), '#Mobilitaetstag', 'Marktplatz, Jülich',
+      { dtstart_tz: stamp(19, '2300'), dtend_tz: stamp(20, '2300') }),
+    mock('Neuer Tag ohne Ort', stamp(22, '1000'), stamp(22, '1200'), '#NeuerTag #Awo', null),
+    mock('Bis Mitternacht', stamp(25, '2000'), stamp(26, '0000'), '#Stammtisch #Awo', WORKSHOP),
+    mock('Abgesagter Stammtisch', stamp(30, '1900'), stamp(30, '2200'), '#Stammtisch', WORKSHOP, { status: 'CANCELLED' }),
+    mock('Ohne Ort, Ende und Beschreibung', stamp(33, '0900'), null, null, null),
+    mock('<img src=x onerror="window.xss=1">Titel', stamp(34, '1000'), stamp(34, '1100'),
+      '<a href="javascript:window.xss=1">JS-Link</a> <a href="https://erfindergeist.org/#kontakt" onclick="window.xss=1">Sicherer Link</a>'
+      + '<script>window.xss=1<\/script><img src=x onerror="window.xss=1"> <b>fett</b> &#39;Entity&#39; #KreativTag',
+      '"><img src=x onerror="window.xss=1">'),
+    mock('Voller Tag: Aufbau', stamp(40, '0800'), stamp(40, '1000'), '#OffeneWerkstatt', WORKSHOP),
+    mock('Voller Tag: Repair Café', stamp(40, '1000'), stamp(40, '1300'), '#Repaircafe', WORKSHOP),
+    mock('Voller Tag: Workshop mit einem sehr langen Titel', stamp(40, '1100'), stamp(40, '1600'), '#NeuerTag', WORKSHOP),
+    mock('Voller Tag: Kurzer Vortrag', stamp(40, '1530'), stamp(40, '1545'), '', WORKSHOP),
+    mock('Voller Tag: Stammtisch', stamp(40, '1900'), stamp(40, '2200'), '#Stammtisch', WORKSHOP),
+    mock('Ungültiges Datum', 'kaputt', null, '', ''),
+    mock('Einesehrlangezusammengesetzteveranstaltungsbezeichnungohneleerzeichenfuerdenumbruch', stamp(120, '1000'), stamp(120, '1200'), '', WORKSHOP)
+  ];
+
+  // Format of https://share.erfindergeist.org/config/tags.json
+  var TAGS = {
+    location_tags: {
+      awo: { label: 'Erfindergeist Werkstatt', location: 'Erfindergeist Werkstatt, Jülich' },
+      'stadtbücherei': { label: 'Stadtbücherei', location: 'Stadtbücherei Jülich' }
+    },
+    description_tags: {
+      offenewerkstatt: { label: 'Offene Werkstatt', description: 'Beschreibung aus tags.json' },
+      stammtisch: { label: 'Stammtisch', description: 'Beschreibung Stammtisch' },
+      repaircafe: { label: 'Repair Café', description: 'Beschreibung Repair Café' },
+      neuertag: { label: 'Neu <b>angelegt</b>', description: 'Nur in tags.json <img src=x onerror="window.xss=1">' }
+    }
+  };
+  var tagsFailing = false;
+
+  var realFetch = window.fetch;
+  var failing   = true;
+  window.fetch = function (url) {
+    function json(data) { return Promise.resolve(new Response(JSON.stringify(data))); }
+
+    switch (url) {
+      case 'https://share.erfindergeist.org/config/tags.json':
+        return tagsFailing ? Promise.reject(new Error('offline')) : json(TAGS);
+      case 'mock:events':  return json(EVENTS);
+      case 'mock:empty':   return json([]);
+      case 'mock:loading': return new Promise(function () {});
+      case 'mock:error':   return failing ? Promise.resolve(new Response('', { status: 503 })) : json(EVENTS);
+      default:             return realFetch.apply(window, arguments);
+    }
+  };
+</script>
+<script src="../js/components/eg-events.js"></script>
+<script src="test.js"></script>
+<script>
+  'use strict';
+
+  // ── Automatic checks ──
+  (function () {
+    var results = document.getElementById('results');
+    var failed  = 0;
+
+    function check(name, passed) {
+      var item = document.createElement('li');
+      item.className   = passed ? 'pass' : 'fail';
+      item.textContent = (passed ? 'OK: ' : 'FEHLER: ') + name;
+      results.appendChild(item);
+      failed += passed ? 0 : 1;
+    }
+
+    function wait(ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    // Like a real click: element.click() alone does not move the focus
+    function press(element) {
+      element.focus();
+      element.click();
+    }
+
+    // Keeps the manual test cases untouched: every check works on its own instance
+    function create(attributes, content) {
+      var element = document.createElement('eg-events');
+      element.innerHTML = content || '';
+      Object.keys(attributes).forEach(function (name) { element.setAttribute(name, attributes[name]); });
+      document.querySelector('.test-main').appendChild(element);
+      return wait(50).then(function () { return element; });
+    }
+
+    function rowOf(element, title) {
+      return Array.from(element.querySelectorAll('.eg-ev-item')).find(function (row) {
+        return row.querySelector('.eg-ev-title').textContent.indexOf(title) !== -1;
+      });
+    }
+
+    async function run() {
+      var list = await create({ src: 'mock:events' });
+      var more = list.querySelector('[data-act="more"]');
+      var before = list.querySelectorAll('.eg-ev-item').length;
+      if (more) {
+        more.click();
+        check('Weitere Termine: Fokus liegt auf dem ersten neuen Termin',
+          document.activeElement === list.querySelectorAll('[data-act="toggle"]')[before]);
+      }
+      check('Liste zeigt alle gültigen Termine', list.querySelectorAll('.eg-ev-item').length === EVENTS.length - 1);
+
+      var toggle = list.querySelector('[data-act="toggle"]');
+      var details = document.getElementById(toggle.getAttribute('aria-controls'));
+      check('Details sind anfangs zu', toggle.getAttribute('aria-expanded') === 'false' && details.offsetHeight === 0);
+      toggle.click();
+      check('Details klappen auf', toggle.getAttribute('aria-expanded') === 'true' && details.offsetHeight > 0);
+
+      check('Anderer Ort wird markiert', rowOf(list, 'Repair Café').textContent.indexOf('Anderer Ort') !== -1);
+      check('Abgesagt wird markiert', rowOf(list, 'Abgesagter').textContent.indexOf('Abgesagt') !== -1);
+      check('Ganztägig ohne Zeitzonen-Versatz', rowOf(list, 'Ganztägiger').querySelector('time').dateTime.replace(/-/g, '') === stamp(20));
+      check('Mehrtägig zeigt Start und Ende', /10:00 - .*16:00 Uhr/.test(rowOf(list, 'Camp').querySelector('time').textContent));
+      check('Zeilenumbrüche bleiben erhalten', !!rowOf(list, 'Parallel').querySelector('.eg-ev-desc br'));
+
+      check('Beschreibung kommt aus tags.json', rowOf(list, 'Offene Werkstatt').textContent.indexOf('Beschreibung aus tags.json') !== -1);
+      var fresh = rowOf(list, 'Neuer Tag');
+      check('Neuer Tag aus tags.json wird zur Kategorie, Sonderzeichen entschärft',
+        list.querySelector('[data-key="filter-neuertag"]').textContent.indexOf('Neu <b>angelegt</b>') !== -1 && !fresh.querySelector('img'));
+      check('Fehlender Ort kommt aus tags.json', fresh.textContent.indexOf('Erfindergeist Werkstatt, Jülich') !== -1);
+      check('Werkstatt-Termine haben keinen Orts-Hinweis', fresh.textContent.indexOf('Anderer Ort') === -1);
+      check('Unbekannte Tags landen unter Weitere', rowOf(list, 'Camp').classList.contains('eg-ev-c-other'));
+
+      var unsafe = rowOf(list, 'Titel');
+      check('HTML in Titel, Ort und Beschreibung wird entschärft',
+        !window.xss && !unsafe.querySelector('img, script, [onclick], [onerror], a[href^="javascript"]'));
+      check('Erlaubtes HTML und Links mit # bleiben erhalten',
+        !!unsafe.querySelector('.eg-ev-desc b') && !!unsafe.querySelector('a[href="https://erfindergeist.org/#kontakt"]'));
+
+      press(list.querySelector('[data-key="filter-repaircafe"]'));
+      check('Filter zeigt nur die Kategorie', list.querySelectorAll('.eg-ev-item').length === 2);
+      check('Filter behält den Fokus', document.activeElement.dataset.key === 'filter-repaircafe');
+      check('Filter wird angesagt', list.querySelector('[role="status"]').textContent === '2 Termine in der Kategorie Repair Café');
+      list.querySelector('[data-key="filter-"]').click();
+
+      press(list.querySelector('[data-key="view-calendar"]'));
+      check('Umschalter zeigt den Kalender', !!list.querySelector('table') && document.activeElement.getAttribute('aria-pressed') === 'true');
+      check('Erster Tag mit Termin ist ausgewählt', !!list.querySelector('.eg-ev-day[aria-pressed="true"]') && !!list.querySelector('.eg-ev-panel .eg-ev-item'));
+
+      var camp = 0;
+      var late = 0;
+      var full = false;
+      var heights = [];
+      list.querySelectorAll('.eg-ev-ribbon button').forEach(function (button) {
+        list.querySelector('[data-key="' + button.dataset.key + '"]').click();
+        list.querySelectorAll('button.eg-ev-day').forEach(function (day) {
+          camp += day.textContent.indexOf('Camp') !== -1 ? 1 : 0;
+          late += day.textContent.indexOf('Bis Mitternacht') !== -1 ? 1 : 0;
+          full = full || (day.textContent.indexOf('Voller Tag') !== -1 ? day.dataset.key : false);
+        });
+        list.querySelectorAll('.eg-ev-grid tbody tr').forEach(function (row) { heights.push(Math.round(row.offsetHeight)); });
+        if (full) {
+          var day = list.querySelector('[data-key="' + full + '"]');
+          if (day) {
+            day.click();
+            check('Voller Tag: 2 Einträge sichtbar und 3 weitere', day.querySelectorAll('.eg-ev-entry:not(.is-extra)').length === 2
+              && day.querySelector('.eg-ev-rest').textContent === '+3 weitere');
+            check('Voller Tag: Zeitstrahl mit 5 Terminen, Details zu', list.querySelectorAll('.eg-ev-lane').length === 5
+              && list.querySelectorAll('.eg-ev-panel [aria-expanded="false"]').length === 5);
+          }
+        }
+      });
+      check('Alle Wochen sind gleich hoch', heights.length > 0 && Math.max.apply(null, heights) - Math.min.apply(null, heights) <= 1);
+      check('Mehrtägiger Termin steht an allen 3 Tagen', camp === 3);
+      check('Ende um Mitternacht belegt keinen Folgetag', late === 1);
+      check('Letzter Monat: Weiter ist gesperrt', list.querySelector('[data-key="next"]').getAttribute('aria-disabled') === 'true');
+      list.remove();
+
+      check('Leerer Kalender zeigt Hinweis', document.getElementById('empty').textContent.indexOf('keine Termine geplant') !== -1);
+
+      tagsFailing = true;
+      var noTags = await create({ src: 'mock:events' });
+      check('Ohne tags.json erscheinen die Termine trotzdem', !!noTags.querySelector('.eg-ev-item'));
+      tagsFailing = false;
+      noTags.remove();
+
+      var serverList = '<article class="server-list"><h2>Termin vom Server</h2></article>';
+      var replaced = await create({ src: 'mock:events' }, serverList);
+      check('Liste vom Server wird ersetzt', !replaced.querySelector('.server-list') && replaced.querySelector('.eg-ev-item').offsetHeight > 0);
+      replaced.remove();
+      var waiting = await create({ src: 'mock:loading' }, serverList);
+      check('Liste vom Server bleibt beim Laden sichtbar',
+        waiting.querySelector('.server-list').offsetHeight > 0 && waiting.querySelector('.eg-ev').offsetHeight === 0);
+      waiting.remove();
+      var kept = await create({ src: 'mock:error' }, serverList);
+      check('Liste vom Server bleibt bei einem Fehler sichtbar',
+        kept.querySelector('.server-list').offsetHeight > 0 && kept.querySelector('.eg-ev').offsetHeight === 0);
+      kept.remove();
+
+      var error = await create({ src: 'mock:error' });
+      check('Fehler zeigt Hinweis', error.textContent.indexOf('nicht geladen') !== -1);
+      failing = false;
+      error.querySelector('[data-act="retry"]').click();
+      await wait(50);
+      check('Erneut versuchen lädt die Termine', !!error.querySelector('.eg-ev-item'));
+      failing = true;
+      error.remove();
+
+      var ids = Array.from(document.querySelectorAll('[id]')).map(function (node) { return node.id; });
+      check('Keine doppelten IDs bei mehreren Instanzen', new Set(ids).size === ids.length);
+    }
+
+    run().catch(function (error) {
+      check('Abbruch: ' + error.message, false);
+    }).then(function () {
+      document.getElementById('summary').textContent = failed ? failed + ' Prüfungen fehlgeschlagen' : 'Alle Prüfungen bestanden';
+      window.scrollTo(0, 0);
+    });
+  }());
+</script>
+</body>
+</html>
