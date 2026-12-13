@@ -4,11 +4,20 @@ The `<eg-events>` component shows the upcoming club events from the WordPress ca
 
 ## Option A: Custom HTML block (no server access needed)
 
-Paste directly into a Gutenberg **Custom HTML** block:
+The **Custom HTML** block has separate tabs for HTML and JavaScript.
+
+Tab **HTML**:
 
 ```html
-<script src="https://share.erfindergeist.org/js/components/eg-events.js"></script>
 <eg-events>[egj_calendar max_events="50"]</eg-events>
+```
+
+Tab **JavaScript** - only JavaScript, no `<script>` tag. WordPress adds its own one, a second tag inside it ends in `Unexpected token '<'`:
+
+```js
+var egEvents = document.createElement('script');
+egEvents.src = 'https://share.erfindergeist.org/js/components/eg-events.js';
+document.head.appendChild(egEvents);
 ```
 
 Save the page - done.

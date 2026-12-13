@@ -86,8 +86,11 @@
     + '.eg-ev a:focus-visible,.eg-ev button:focus-visible,.eg-ev [tabindex]:focus-visible{'
     + 'outline:3px solid var(--ev-accent);outline-offset:2px;'
     + '}'
-    + 'eg-events .eg-ev ul{list-style:none;margin:0;padding:0;}'
+    // Own lists only (with a class): must also win against theme rules like ".content-area ul ul li"
+    + '.eg-ev ul[class],.eg-ev ul[class]>li{list-style:none;margin:0;}'
+    + '.eg-ev ul[class]{padding:0;}'
     + 'eg-events .eg-ev h2,eg-events .eg-ev h3,eg-events .eg-ev h4,eg-events .eg-ev p{margin:0;padding:0;border:0;}'
+    + 'eg-events .eg-ev p{font-size:inherit;line-height:inherit;color:inherit;}'
 
     // Toolbar: filter on the left, view switch on the right
     + '.eg-ev .eg-ev-bar{display:flex;flex-wrap:wrap-reverse;justify-content:space-between;align-items:center;gap:.75rem 1.5rem;margin-bottom:1.5rem;}'
