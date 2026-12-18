@@ -147,13 +147,17 @@ FTP-Deploy-Action und synchronisiert `Public/Galerie` per `rclone sync` auf den 
 (Wurzel = `share/`), Host `erfindergeist.org`. Das all-inkl-Zertifikat lautet auf `*.kasserver.com`, daher
 prüft rclone den Hostnamen bewusst nicht (`NO_CHECK_CERTIFICATE`), die Verbindung bleibt verschlüsselt.
 
-**Fremde Repos auf demselben Webspace:** Mit demselben FTP-Zugang (`FTP_USERNAME_SHARE`) deployen auch
-`pdf-generator` (nach `share/downloads/Verein/`, `share/downloads/Angebote/`), `endof10-presentation`
+Danach erzeugt der Job `downloads` im selben Workflow die PDFs aus `downloads/` und laedt sie auf den Server
+nach `downloads/Verein/` und `downloads/Angebote/`. Ein GitHub-Release entsteht nur im Montagslauf.
+Den Dateinamen `deploy-share.yml` nicht aendern, er steht fest in `gui/server.py`.
+
+**Weitere Deploys auf demselben Webspace:** Mit demselben FTP-Zugang (`FTP_USERNAME_SHARE`) deployen auch
+der Job `downloads` (siehe oben) sowie die fremden Repos `endof10-presentation`
 (`share/presentations/end-of-10/`) und `presentation-ki2` (`share/presentations/ki2/`) - jeweils mit eigener
-FTP-Deploy-State-Datei. Deshalb sind `downloads/**` und `presentations/**` in `deploy-share.yml` komplett
+FTP-Deploy-State-Datei. Deshalb sind `downloads/**` und `presentations/**` im Job `deploy` komplett
 ausgeschlossen. Diese Ausschluesse nie entfernen; bei jeder Aenderung an `deploy-share.yml`, an Ordnern unter
 `share/downloads/` oder `share/presentations/` pruefen, ob ein fremder Pfad betroffen ist (Tabelle in
-`share/CLAUDE.md`). Hintergrund: Ein Deploy hat einmal alle PDFs von `pdf-generator` geloescht, weil ein
+`share/CLAUDE.md`). Hintergrund: Ein Deploy hat einmal alle generierten PDFs (damals Repo `pdf-generator`) geloescht, weil ein
 Ordner im Repo leer wurde und die FTP-Deploy-Action ihn samt Inhalt entfernt hat.
 
 **Laufzeit liest nie aus der Cloud:** Configs und Galerie liegen nach dem Deploy auf dem Webspace
@@ -162,6 +166,16 @@ Webspace behaelt den letzten guten Stand.
 
 `ci.yml` (Push auf main, Pull Requests, monatlich, manuell): PHP-Analyse (`composer analyse`) und
 Python-Unit-Tests (`gui/tests/`).
+
+## downloads/ - PDF-Erzeugung
+
+Python (Jinja2 + WeasyPrint) im Container, frueher eigenes Repo `pdf-generator`. Regeln und Details:
+`downloads/CLAUDE.md`, neue Templates: `downloads/downloads_template_plan.md`.
+
+- Ausfuehren (aus `downloads/`): `podman compose up --build`, Ergebnis in `downloads/output/` (gitignored)
+- Templates und CSS liegen in der Nextcloud (`Public/Templates`), nicht im Repo
+- `downloads/` (Generator) nicht mit `share/downloads/` (lokale Dev-/Mock-Daten) verwechseln
+- Kein PHP, keine PHP-Qualitaetstools fuer diesen Ordner
 
 ## gui/ - lokaler Config-Editor und Galerie-Pipeline
 

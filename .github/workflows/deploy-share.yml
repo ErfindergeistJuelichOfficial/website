@@ -1,4 +1,4 @@
-name: 🚀 Deploy Share Index and Dependencies
+name: 🚀 Deploy Share (Code, Configs, Galerie, PDFs (Downloads))
 
 # Code comes from the repo; configs and gallery images come from the Nextcloud
 # public share (Public/Configs, Public/Galerie) and are deployed to the webspace -
@@ -11,6 +11,7 @@ on:
       - 'main'
     paths:
       - 'share/**'
+      - 'downloads/**'
       - '.github/workflows/deploy-share.yml'
       - 'gui/validate_configs.py'
   workflow_dispatch:
@@ -20,7 +21,9 @@ on:
         required: false
         default: '200'
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * 0,2-6'
+    # Monday run: also creates the weekly PDF release
+    - cron: '0 2 * * 1'
 
 concurrency:
   group: deploy-share
@@ -67,8 +70,8 @@ jobs:
           local-dir: ./share/
           protocol: ftps
           state-name: .ftp-deploy-share.json
-          # downloads/ and presentations/ are filled by other repos (pdf-generator,
-          # endof10-presentation, presentation-ki2) and by hand, with the same FTP account.
+          # downloads/ and presentations/ are filled by the downloads job below, by other repos
+          # (endof10-presentation, presentation-ki2) and by hand, with the same FTP account.
           # This action must never touch them - an excluded path is neither uploaded nor deleted.
           exclude: |
             **/compose.yaml
@@ -106,3 +109,83 @@ jobs:
           # in Public/Galerie are deleted on the server, at most MAX_DELETE per run.
           rclone sync nc:Galerie ftp:/galerie --size-only --transfers 4 --checkers 8 \
             --max-delete "$MAX_DELETE" --stats 30s --stats-one-line -v
+
+  # Renders the PDFs of downloads/ and uploads them to downloads/ on the webspace.
+  # Runs after the share deploy because it reads config/tags.json from the server.
+  downloads:
+    name: 📄 PDFs erzeugen und deployen
+    needs: deploy
+    permissions:
+      contents: write # GitHub release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6.2.0
+        with:
+          python-version: "3.12"
+
+      - name: Release-Datum setzen
+        if: github.event.schedule == '0 2 * * 1'
+        run: |
+          echo "RELEASE_TAG=KW$(date +%V)-$(date +%m)-$(date +%Y)-termine-v${{ github.run_number }}" >> $GITHUB_ENV
+          echo "RELEASE_TITLE=KW$(date +%V) $(date +%m/%Y) Termine v${{ github.run_number }}" >> $GITHUB_ENV
+          echo "RELEASE_DATE=$(date +%d.%m.%Y)" >> $GITHUB_ENV
+
+      - name: WeasyPrint System-Abhängigkeiten
+        run: sudo apt-get update -q && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b
+
+      - name: Python-Pakete installieren
+        run: pip install -r downloads/requirements.txt
+
+      - name: PDFs generieren
+        run: python downloads/src/main.py
+        env:
+          TERMINE_JSON_URL: https://erfindergeist.org/wp-json/erfindergeist/v2/events
+
+      - name: GitHub Release erstellen (nur Montagslauf)
+        if: github.event.schedule == '0 2 * * 1'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_TITLE }}
+          make_latest: true
+          body: |
+            Automatisch generierte Terminübersichten für den **Erfindergeist Jülich e.V.**
+
+            Stand: ${{ env.RELEASE_DATE }}
+
+            | Datei | Format | Inhalt |
+            |---|---|---|
+            | `Verein/terminuebersicht_hoch.pdf` | A4 Hochformat | nächste 7 Termine |
+            | `Verein/terminuebersicht_quer.pdf` | A4 Querformat | nächste 5 Termine |
+            | `Angebote/Repaircafe/termine_repaircafe_hoch.pdf` | A4 Hochformat | Repair Café - alle Termine |
+            | `Angebote/Repaircafe/termine_repaircafe_quer.pdf` | A4 Querformat | Repair Café - alle Termine |
+            | `Angebote/Repaircafe/repaircafe_haftungsbegrenzung.pdf` | A4 Querformat | Haftungsbegrenzung Repair Café (2× A5) |
+            | `Angebote/Repaircafe/repaircafe_laufzettel.pdf` | A4 Querformat | Laufzettel Repair Café (2× A5) |
+            | `Verein/Compliance/datenschutz.pdf` | A4 Hochformat | Datenschutzhinweis Repair Café |
+            | `Verein/Compliance/videoueberwachung.pdf` | A4 Hochformat | Hinweisschild Videoüberwachung (Art. 13 DSGVO) |
+            | `Verein/vereinssatzung.pdf` | A4 Hochformat | Vereinssatzung Erfindergeist Jülich e.V. |
+            | `Angebote/Werkstatt/einweisung_werkstatt.pdf` | A4 Hochformat | Einweisungsbestätigung &amp; Haftungsausschluss Offene Werkstatt |
+            | `Angebote/Werkstatt/verhaltensregeln.pdf` | A4 Hochformat | Verhaltensregeln Offene Werkstatt |
+            | `Verein/Vorlagen/kassenpruefbericht.pdf` | A4 Hochformat | Kassenprüfbericht (Formular) |
+            | `Verein/Vorlagen/unterschriften_mitgliederversammlung.pdf` | A4 Hochformat | Unterschriftenliste Mitgliederversammlung |
+            | `Verein/Taetigkeitsnachweise/taetigkeitsnachweis_{year}.pdf` | A4 Hochformat | Tätigkeitsnachweis je Geschäftsjahr (aus Vereinschronik) |
+          files: |
+            downloads/output/*.pdf
+            downloads/output/**/*.pdf
+
+      - name: PDF to share.erfindergeist.org
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: erfindergeist.org
+          username: ${{ secrets.FTP_USERNAME_SHARE }}
+          password: ${{ secrets.FTP_PASSWORD_SHARE }}
+          local-dir: ./downloads/output/
+          server-dir: /downloads/
+          protocol: ftps
+          # State file on the server, taken over from the former pdf-generator repo. Do not rename:
+          # without it the action no longer knows its files and never deletes outdated PDFs.
+          state-name: .ftp-deploy-pdf-termine-state.json
+          exclude: |
+            **/.gitkeep
