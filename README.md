@@ -20,6 +20,12 @@ Single-page explainer for the technical infrastructure of the club, deployed at 
 
 Explains the data flow from NextCloud through the WordPress plugin to REST API, ICS calendar, GitHub PDF generator and share server. Target audience: children and adults.
 
+### downloads/
+
+Generates the PDFs (event schedules, Repair Café forms, privacy notices, statutes, activity reports) with Python, Jinja2 and WeasyPrint. Templates, chronicle and links come from the Nextcloud, events from erfindergeist.org.
+
+The `downloads` job in `.github/workflows/deploy-share.yml` renders the PDFs on every deploy and uploads them to `downloads/Verein/` and `downloads/Angebote/` on the share server. The Monday run also publishes a GitHub release. Not to be confused with `share/downloads/` (local dev data only). Details: [downloads/README.md](downloads/README.md).
+
 ### homepage/
 
 Placeholder / landing page (no local dev server).
@@ -78,6 +84,15 @@ podman compose up
 # http://localhost:8081
 ```
 
+### downloads/ - Generate PDFs
+
+```bash
+cd downloads
+cp .env.example .env   # once
+podman compose up --build
+# result: downloads/output/
+```
+
 ### gui/ - Config editor (port 8082)
 
 ```powershell
@@ -120,7 +135,7 @@ Der Button startet den Workflow `deploy-share.yml` ueber die GitHub-API. Dafuer 
 Der Token kann nur Workflows starten - er kann keinen Code aendern und kennt kein FTP-Passwort.
 Jede Person (z.B. Marketing) sollte einen eigenen Token anlegen, damit er einzeln widerrufen werden kann.
 Ohne Token meldet der Button "GITHUB_TOKEN fehlt"; Veroeffentlichen geht dann manuell in GitHub unter
-**Actions** > **🚀 Deploy Share Index and Dependencies** > **Run workflow** (oder spaetestens im naechtlichen Lauf).
+**Actions** > **🚀 Deploy Share (Code, Configs, Galerie, PDFs (Downloads))** > **Run workflow** (oder spaetestens im naechtlichen Lauf).
 
 After saving album configs via the GUI, use the **Galerie** tab to run `process.py`,
 or use the command line:

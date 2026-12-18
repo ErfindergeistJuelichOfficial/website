@@ -97,7 +97,9 @@ flowchart LR
 | `Public/Configs/galerie.json` | 🔵 Cloud → 🔴 `config/` | JSON-LD `DataCatalog` (Alben → Bilder), kompakt, ca. 280 KB | GUI Alben-Tab + `process.py` | API (`gallery`), `share.js` |
 | `Public/Galerie/<album>/*.webp` | 🔵 Cloud → 🔴 `galerie/` | WebP (verpixelt) | `process.py` | Galerie-Tab |
 | `Mitglieder/Galerie/<album>/*.jpg` | 🟠 Privat | Original | Fotograf:innen | `process.py`, GUI-Bildauswahl |
-| `share/downloads/**/*.pdf …` | 🔴 Server (nur wenige SVGs in GitHub) | Binär | manuell per FTP | API (`downloads`) |
+| `Public/Templates/*.html`, `*.css` | 🔵 Cloud | Jinja2-HTML, CSS | manuell in der Nextcloud | `downloads/` (PDF-Erzeugung) |
+| `share/downloads/Verein/**`, `Angebote/**` | 🔴 Server | PDF | `deploy-share.yml`, Job `downloads` | API (`downloads`) |
+| `share/downloads/**` (übrige) | 🔴 Server (nur wenige SVGs in GitHub) | Binär | manuell per FTP | API (`downloads`) |
 | `share/presentations/<name>/…` | 🔴 Server | HTML / PDF | manuell per FTP | API (`presentations`) |
 | `GET /api/v1/assets` | 🔴 Server, zur Laufzeit erzeugt | JSON-LD `DataCatalog` | `share/api.php` | Homepage, externe Clients |
 | `wp-json/erfindergeist/v2/events` | 🟣 Extern | JSON | WordPress | `termine/` |

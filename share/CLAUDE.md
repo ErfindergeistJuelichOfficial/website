@@ -352,13 +352,13 @@ Target: WCAG 2.1 AA. Automated check via <https://wave.webaim.org/report#/share.
 `galerie/**` → excluded from FTP-Deploy-Action; the images are synced from Nextcloud `Public/Galerie` by the rclone step in the same workflow.
 `config/*.json` → gitignored; fetched from Nextcloud `Public/Configs` by the workflow before the FTP sync.
 
-**`downloads/**` and `presentations/**` are never deployed by this repo** (excluded in `deploy-share.yml`).
-They are filled by other repos with the same FTP account (own FTP-Deploy state file) and by hand; if this
-repo's FTP-Deploy-Action managed them, it would delete their files as soon as a folder disappears from git.
+**`downloads/**` and `presentations/**` are never deployed from `share/`** (excluded in the `deploy` job of `deploy-share.yml`).
+They are filled by the `downloads` job and other repos with the same FTP account (own FTP-Deploy state file) and by
+hand; if the `deploy` job managed them, it would delete their files as soon as a folder disappears from git.
 
 | Path on the server | Filled by |
 | --- | --- |
-| `downloads/Verein/**`, `downloads/Angebote/**` | `pdf-generator` (weekly PDFs) |
+| `downloads/Verein/**`, `downloads/Angebote/**` | job `downloads` in `deploy-share.yml`, PDFs from the root folder `downloads/` |
 | `downloads/Marketing/**` and others | by hand via FTP |
 | `presentations/end-of-10/**` | `endof10-presentation` |
 | `presentations/ki2/**` | `presentation-ki2` |
